@@ -601,27 +601,6 @@ require([
     }
   }
 
-  // Scrolls only the restaurant list (not the whole page, and not the page
-  // this map is embedded in) so the card sits just under the search box.
-  // scrollIntoView() is avoided on purpose: it also scrolls every outer
-  // page, including a website that embeds this map in an iframe.
-  function scrollToCard(card) {
-    const behavior = reduceMotion ? "auto" : "smooth";
-    const filters = els.panel.querySelector(".filters");
-    const gap = filters.offsetHeight + 8;
-    const mobile = window.matchMedia("(max-width: 820px)").matches;
-    if (mobile) {
-      // On small screens the list is part of the page, under the sticky map.
-      const top = card.getBoundingClientRect().top + window.scrollY -
-        $("map").offsetHeight - gap;
-      window.scrollTo({ top: Math.max(0, top), behavior });
-    } else {
-      const top = card.getBoundingClientRect().top -
-        els.panel.getBoundingClientRect().top + els.panel.scrollTop - gap;
-      els.panel.scrollTo({ top: Math.max(0, top), behavior });
-    }
-  }
-
   function select(id, { scroll = false } = {}) {
     // A new restaurant (or none) closes any open parking popup.
     if (id !== selectedId) closeLotPopup();
@@ -655,7 +634,13 @@ require([
       const body = card.querySelector(".card-body");
       body.innerHTML = bodyHtml(r);
       body.hidden = false;
-      if (scroll) scrollToCard(card);
+      if (scroll) {
+        const filters = els.panel.querySelector(".filters");
+        const mobile = window.matchMedia("(max-width: 820px)").matches;
+        card.style.scrollMarginTop =
+          `${(mobile ? $("map").offsetHeight : 0) + filters.offsetHeight + 8}px`;
+        card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      }
     }
 
     if (rView) rHighlight = rView.highlight(r.oid);
